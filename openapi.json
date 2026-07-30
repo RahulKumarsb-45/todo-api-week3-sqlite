@@ -6,6 +6,15 @@
     "description": "A CRUD API for managing to-do tasks, backed by a SQLite database."
   },
   "servers": [{ "url": "http://localhost:3000" }],
+  "components": {
+    "securitySchemes": {
+      "bearerAuth": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "JWT"
+      }
+    }
+  },
   "paths": {
     "/": {
       "get": {
@@ -112,6 +121,99 @@
         "summary": "Reset tasks",
         "description": "Restores the 3 example seed tasks.",
         "responses": { "200": { "description": "Tasks reset" } }
+      }
+    },
+    "/auth/signup": {
+      "post": {
+        "summary": "Sign up",
+        "description": "Creates a new user account via Supabase Auth.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "email": { "type": "string" },
+                  "password": { "type": "string" }
+                },
+                "required": ["email", "password"]
+              },
+              "example": { "email": "test@example.com", "password": "password123" }
+            }
+          }
+        },
+        "responses": {
+          "201": { "description": "User created" },
+          "400": { "description": "Missing email/password or Supabase error" }
+        }
+      }
+    },
+    "/auth/login": {
+      "post": {
+        "summary": "Log in",
+        "description": "Authenticates a user and returns a JWT access token.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "email": { "type": "string" },
+                  "password": { "type": "string" }
+                },
+                "required": ["email", "password"]
+              },
+              "example": { "email": "test@example.com", "password": "password123" }
+            }
+          }
+        },
+        "responses": {
+          "200": { "description": "Access token and refresh token" },
+          "400": { "description": "Missing email/password" },
+          "401": { "description": "Invalid login credentials" }
+        }
+      }
+    },
+    "/auth/logout": {
+      "post": {
+        "summary": "Log out",
+        "description": "Ends the current user session. Requires a valid bearer token.",
+        "security": [{ "bearerAuth": [] }],
+        "responses": {
+          "204": { "description": "Logged out" },
+          "401": { "description": "Missing, malformed, or invalid token" }
+        }
+      }
+    },
+    "/protected/profile": {
+      "get": {
+        "summary": "Get profile",
+        "description": "Returns the authenticated user's id, email, and account creation date.",
+        "security": [{ "bearerAuth": [] }],
+        "responses": {
+          "200": { "description": "User profile" },
+          "401": { "description": "Missing, malformed, or invalid/expired token" }
+        }
+      }
+    },
+    "/protected/dashboard": {
+      "get": {
+        "summary": "Get dashboard",
+        "description": "A second protected route, guarded by the same reusable middleware.",
+        "security": [{ "bearerAuth": [] }],
+        "responses": {
+          "200": { "description": "Dashboard data" },
+          "401": { "description": "Missing, malformed, or invalid/expired token" }
+        }
+      }
+    },
+    "/public/info": {
+      "get": {
+        "summary": "Public info",
+        "description": "Open endpoint, no authentication required.",
+        "responses": { "200": { "description": "Public message" } }
       }
     }
   }

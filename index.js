@@ -1,19 +1,40 @@
+require("dotenv").config();
 const express = require("express");
 const swaggerUi = require("swagger-ui-express");
 const openapiDocument = require("./openapi.json");
 const repo = require("./repositories/sqliteTaskRepository");
+const authRoutes = require("./routes/auth");
+const protectedRoutes = require("./routes/protected");
+const publicRoutes = require("./routes/public");
 
 const app = express();
 const PORT = process.env.PORT || 3000;
 
 app.use(express.json());
 
+// ---- W4: Auth routes ----
+app.use("/auth", authRoutes);
+app.use("/protected", protectedRoutes);
+app.use("/public", publicRoutes);
+
 // ---- Stage 1: root & health ----
 app.get("/", (req, res) => {
   res.json({
     name: "Task API",
     version: "1.0",
-    endpoints: ["/tasks", "/tasks/:id", "/health", "/stats", "/reset"],
+    endpoints: [
+      "/tasks",
+      "/tasks/:id",
+      "/health",
+      "/stats",
+      "/reset",
+      "/auth/signup",
+      "/auth/login",
+      "/auth/logout",
+      "/protected/profile",
+      "/protected/dashboard",
+      "/public/info",
+    ],
   });
 });
 
@@ -148,7 +169,14 @@ app.use((err, req, res, next) => {
   res.status(500).json({ error: "Internal server error" });
 });
 
-app.listen(PORT, () => {
+app.listen(PORT, async () => {
+  try {
+    const supabase = require("./supabaseClient");
+    await supabase.auth.getSession();
+    console.log("Server running and connected to Supabase");
+  } catch (err) {
+    console.error("Server started but failed to reach Supabase:", err.message);
+  }
   console.log(`Task API running at http://localhost:${PORT}`);
   console.log(`Swagger UI at http://localhost:${PORT}/docs`);
 });
